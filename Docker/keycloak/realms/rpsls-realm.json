@@ -1,0 +1,151 @@
+{
+  "realm": "rpsls",
+  "enabled": true,
+  "displayName": "RPSLS",
+  "displayNameHtml": "<b>Rock Paper Scissors Lizard Spock</b>",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "accessTokenLifespan": 1800,
+  "accessTokenLifespanForImplicitFlow": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "offlineSessionIdleTimeout": 2592000,
+  "sslRequired": "none",
+
+  "roles": {
+    "realm": [
+      { "name": "rpsls-user", "description": "Standard player role" },
+      { "name": "rpsls-admin", "description": "Administrator role" }
+    ]
+  },
+
+  "defaultRoles": ["rpsls-user", "offline_access", "uma_authorization"],
+
+  "groups": [
+    {
+      "name": "players",
+      "path": "/players",
+      "realmRoles": ["rpsls-user"]
+    },
+    {
+      "name": "admins",
+      "path": "/admins",
+      "realmRoles": ["rpsls-user", "rpsls-admin"]
+    }
+  ],
+
+  "users": [
+    {
+      "username": "player",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Player",
+      "email": "player@rpsls.local",
+      "credentials": [
+        { "type": "password", "value": "player", "temporary": false }
+      ],
+      "realmRoles": ["rpsls-user", "default-roles-rpsls"],
+      "groups": ["/players"]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Admin",
+      "email": "admin@rpsls.local",
+      "credentials": [
+        { "type": "password", "value": "admin", "temporary": false }
+      ],
+      "realmRoles": ["rpsls-user", "rpsls-admin", "default-roles-rpsls"],
+      "groups": ["/admins"]
+    },
+    {
+      "username": "service-account-rpsls-api-admin",
+      "enabled": true,
+      "serviceAccountClientId": "rpsls-api-admin",
+      "clientRoles": {
+        "realm-management": ["view-users"]
+      }
+    }
+  ],
+
+  "clients": [
+    {
+      "clientId": "rpsls-ui",
+      "name": "RPSLS Web UI",
+      "description": "SPA frontend (public client with PKCE)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:3000/*"
+      },
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "+"
+      ],
+      "protocolMappers": [
+        {
+          "name": "rpsls-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "rpsls-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "rpsls-api",
+      "name": "RPSLS API",
+      "description": "Resource server (bearer-only)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "rpsls-api-admin",
+      "name": "RPSLS API Admin",
+      "description": "Service account client for backend admin calls (user lookup)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "rpsls-admin-secret-dev",
+      "fullScopeAllowed": false
+    }
+  ]
+}

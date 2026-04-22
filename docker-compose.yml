@@ -1,0 +1,143 @@
+networks:
+  rpsls-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./Docker/postgres/data
+
+  keycloak-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./Docker/keycloak/data
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rpsls-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rpsls
+      POSTGRES_USER: rpsls
+      POSTGRES_PASSWORD: rpsls_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./rpssl-api/RPSSL/scripts/sql_scripts/DB_INIT_PG.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    networks:
+      - rpsls-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rpsls"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  keycloak:
+    image: keycloak/keycloak:latest # quay.io/keycloak/keycloak:26.0 wasn't working on 04/24/2026
+    container_name: rpsls-keycloak
+    restart: unless-stopped
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME_STRICT: false
+      KC_HTTP_ENABLED: true
+      KC_HEALTH_ENABLED: true
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./Docker/keycloak/realms:/opt/keycloak/data/import
+      - keycloak-data:/opt/keycloak/data
+    networks:
+      - rpsls-net
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 3 bash -c '</dev/tcp/localhost/9000'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  keycloak-config:
+    image: keycloak/keycloak:latest
+    container_name: rpsls-keycloak-config
+    restart: "no"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    entrypoint:
+      - bash
+      - -c
+      - |
+        /opt/keycloak/bin/kcadm.sh config credentials \
+          --server http://keycloak:8080 \
+          --realm master \
+          --user admin \
+          --password admin
+        /opt/keycloak/bin/kcadm.sh update realms/rpsls -s sslRequired=none
+    networks:
+      - rpsls-net
+
+  api:
+    build:
+      context: ./rpssl-api/RPSSL
+      dockerfile: Dockerfile
+    container_name: rpsls-api
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5144
+      DbConfiguration__ConnectionString: "Host=postgres;Port=5432;Database=rpsls;Username=rpsls;Password=rpsls_password"
+      DistributedRandom__BaseUrl: https://codechallenge.boohma.com
+      Keycloak__Authority: http://localhost:8080/realms/rpsls
+      Keycloak__MetadataAddress: http://keycloak:8080/realms/rpsls/.well-known/openid-configuration
+      Keycloak__Audience: rpsls-api
+      Keycloak__ValidIssuers__0: http://localhost:8080/realms/rpsls
+      Keycloak__RequireHttpsMetadata: "false"
+      Keycloak__ClockSkewSeconds: "30"
+      Keycloak__AdminClientId: rpsls-api-admin
+      Keycloak__AdminClientSecret: rpsls-admin-secret-dev
+      Keycloak__AdminBaseUrl: http://keycloak:8080
+      Cors__AllowedOrigins__0: http://localhost:3000
+      Cors__AllowedOrigins__1: http://localhost:5173
+      Cors__AllowedOrigins__2: https://codechallenge.boohma.com
+      Game__LobbyTimeoutSeconds: "120"
+      Game__RoundTimeoutSeconds: "10"
+      Game__DefaultTotalRounds: "5"
+      Game__TimerSweeperIntervalMs: "1000"
+      Game__TimerSweeperParallelism: "8"
+    ports:
+      - "5144:5144"
+    networks:
+      - rpsls-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  ui:
+    build:
+      context: ./rpssl-ui
+      dockerfile: Dockerfile
+      args:
+        VITE_OIDC_AUTHORITY: http://localhost:8080/realms/rpsls
+        VITE_OIDC_CLIENT_ID: rpsls-ui
+        VITE_OIDC_REDIRECT_URI: http://localhost:3000/
+        VITE_OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:3000/
+        VITE_OIDC_SCOPE: openid profile email roles
+        VITE_API_BASE_URL: http://localhost:5144
+    container_name: rpsls-ui
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    networks:
+      - rpsls-net
+    depends_on:
+      - api

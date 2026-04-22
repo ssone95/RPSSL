@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/* Enable class-based dark mode: when `<html class="dark">` is set, `dark:` utilities turn on.
+   The ThemeProvider sets that class (light / dark / system). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-white text-slate-800 antialiased;
+  @apply dark:bg-slate-950 dark:text-slate-100;
+}

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPSSL — Architecture Layers</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { color-scheme: dark; --bg:#0f172a; --panel:#172033; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --blue:#60a5fa; --green:#34d399; --amber:#fbbf24; --red:#f87171; --violet:#a78bfa; }
+  body { min-height: 100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: radial-gradient(circle at top right, #7c3aed33, transparent 28rem), var(--bg); color: var(--text); padding: clamp(1rem, 3vw, 2rem); }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .shell { max-width: 1240px; margin: 0 auto; }
+  .nav { display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.3rem; font-size: .86rem; }
+  .nav a { border: 1px solid #2563eb77; border-radius: 999px; padding: .45rem .75rem; background: #1d4ed822; }
+  h1 { font-size: clamp(1.8rem, 4vw, 3.1rem); letter-spacing: -.04em; color: #f8fafc; margin-bottom: .35rem; }
+  .subtitle { color: var(--muted); max-width: 780px; line-height: 1.55; margin-bottom: 1.2rem; }
+  .canvas-card { background: #111c2e; border: 1px solid #26364f; border-radius: 1.2rem; overflow: hidden; box-shadow: 0 18px 60px #02061755; }
+  .canvas-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border-bottom: 1px solid #26364f; color: var(--muted); font-size: .86rem; flex-wrap: wrap; }
+  .legend { display: flex; gap: .55rem; flex-wrap: wrap; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: .24rem .55rem; background: #0f172a; color: #cbd5e1; font-size: .72rem; font-weight: 800; }
+  .diagram-wrap { overflow-x: auto; padding: .8rem; }
+  svg { display: block; min-width: 980px; width: 100%; height: auto; }
+  .node { filter: drop-shadow(0 12px 18px #02061766); cursor: default; }
+  .node rect { stroke-width: 2.5; transition: .18s ease; }
+  .node:hover rect { filter: brightness(1.16); stroke-width: 4; }
+  .node-title { fill: #f8fafc; font: 800 21px system-ui, sans-serif; }
+  .node-sub { fill: #cbd5e1; font: 500 13px system-ui, sans-serif; }
+  .edge { stroke: #94a3b8; stroke-width: 3; fill: none; marker-end: url(#arrow); opacity: .9; }
+  .edge-label-bg { fill: #0f172a; stroke: #334155; stroke-width: 1; rx: 8; }
+  .edge-label { fill: #dbeafe; font: 700 12px system-ui, sans-serif; }
+  .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .8rem; margin-top: 1rem; }
+  .rule { border: 1px solid #26364f; background: #172033cc; border-radius: .9rem; padding: .9rem; }
+  .rule strong { display: block; color: #f8fafc; margin-bottom: .35rem; }
+  .rule p { color: var(--muted); font-size: .86rem; line-height: 1.45; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #93c5fd; background: #02061788; border-radius: .25rem; padding: .06rem .28rem; }
+  @media (max-width: 700px) { body { padding: .9rem; } .canvas-head { align-items: start; } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <nav class="nav">
+    <a href="../index.html">HTML index</a>
+    <a href="../INDEX.md">Markdown index</a>
+    <a href="../ARCHITECTURE.md">Architecture source</a>
+    <a href="../adr/ADR-0001-five-layer-solution-structure.md">ADR-0001</a>
+  </nav>
+  <h1>Architecture Layers</h1>
+  <p class="subtitle">Interactive SVG view of the five-project dependency graph. The canonical details live in <a href="../ARCHITECTURE.md">ARCHITECTURE.md</a>; this page is intentionally visual-only and file:// safe.</p>
+
+  <section class="canvas-card">
+    <div class="canvas-head">
+      <span>Allowed dependency direction: outer/API layers point inward to shared contracts and domain.</span>
+      <div class="legend">
+        <span class="pill">v1 frozen</span>
+        <span class="pill">v2 active</span>
+        <span class="pill">DTOs in Core</span>
+        <span class="pill">Interfaces in Infrastructure</span>
+      </div>
+    </div>
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 1200 760" role="img" aria-label="RPSSL five layer architecture dependency diagram">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"></path>
+          </marker>
+          <linearGradient id="apiGrad" x1="0" x2="1"><stop stop-color="#3730a3"></stop><stop offset="1" stop-color="#1d4ed8"></stop></linearGradient>
+          <linearGradient id="cfgGrad" x1="0" x2="1"><stop stop-color="#581c87"></stop><stop offset="1" stop-color="#7c3aed"></stop></linearGradient>
+          <linearGradient id="appGrad" x1="0" x2="1"><stop stop-color="#065f46"></stop><stop offset="1" stop-color="#047857"></stop></linearGradient>
+          <linearGradient id="infGrad" x1="0" x2="1"><stop stop-color="#92400e"></stop><stop offset="1" stop-color="#b45309"></stop></linearGradient>
+          <linearGradient id="coreGrad" x1="0" x2="1"><stop stop-color="#7f1d1d"></stop><stop offset="1" stop-color="#b91c1c"></stop></linearGradient>
+        </defs>
+
+        <path class="edge" d="M 500 118 C 500 165, 500 184, 500 235"></path>
+        <rect class="edge-label-bg" x="442" y="167" width="116" height="26"></rect>
+        <text class="edge-label" x="500" y="185" text-anchor="middle">DI resolution</text>
+
+        <path class="edge" d="M 670 82 C 735 82, 758 82, 822 82"></path>
+        <rect class="edge-label-bg" x="712" y="53" width="72" height="26"></rect>
+        <text class="edge-label" x="748" y="71" text-anchor="middle">auth</text>
+
+        <path class="edge" d="M 430 118 C 330 210, 238 310, 205 435"></path>
+        <rect class="edge-label-bg" x="250" y="260" width="110" height="26"></rect>
+        <text class="edge-label" x="305" y="278" text-anchor="middle">contracts</text>
+
+        <path class="edge" d="M 430 352 C 352 385, 280 412, 230 456"></path>
+        <rect class="edge-label-bg" x="300" y="386" width="104" height="26"></rect>
+        <text class="edge-label" x="352" y="404" text-anchor="middle">implements</text>
+
+        <path class="edge" d="M 570 352 C 650 388, 716 414, 765 456"></path>
+        <rect class="edge-label-bg" x="616" y="386" width="80" height="26"></rect>
+        <text class="edge-label" x="656" y="404" text-anchor="middle">domain</text>
+
+        <path class="edge" d="M 355 510 C 476 510, 594 510, 715 510"></path>
+        <rect class="edge-label-bg" x="486" y="481" width="98" height="26"></rect>
+        <text class="edge-label" x="535" y="499" text-anchor="middle">DTO/enums</text>
+
+        <g class="node" tabindex="0" aria-label="RPSSL.Api HTTP controllers, SignalR hub, middleware, hosted services">
+          <rect x="330" y="28" width="340" height="90" rx="18" fill="url(#apiGrad)" stroke="#818cf8"></rect>
+          <text class="node-title" x="500" y="62" text-anchor="middle">RPSSL.Api</text>
+          <text class="node-sub" x="500" y="86" text-anchor="middle">Controllers · SignalR hub · Middleware</text>
+          <text class="node-sub" x="500" y="104" text-anchor="middle">Swagger · Hosted services</text>
+        </g>
+
+        <g class="node" tabindex="0" aria-label="RPSSL.Api.AppConfiguration Keycloak JWT and authorization policies">
+          <rect x="822" y="28" width="330" height="108" rx="18" fill="url(#cfgGrad)" stroke="#c4b5fd"></rect>
+          <text class="node-title" x="987" y="62" text-anchor="middle">RPSSL.Api.AppConfiguration</text>
+          <text class="node-sub" x="987" y="88" text-anchor="middle">Keycloak JWT bearer auth</text>
+          <text class="node-sub" x="987" y="106" text-anchor="middle">RequireUser · RequireAdmin policies</text>
+        </g>
+
+        <g class="node" tabindex="0" aria-label="RPSSL.Application service implementations repositories and external clients">
+          <rect x="320" y="235" width="360" height="117" rx="20" fill="url(#appGrad)" stroke="#34d399"></rect>
+          <text class="node-title" x="500" y="274" text-anchor="middle">RPSSL.Application</text>
+          <text class="node-sub" x="500" y="302" text-anchor="middle">Facade services · Orchestrators</text>
+          <text class="node-sub" x="500" y="320" text-anchor="middle">Dapper repositories · External clients</text>
+        </g>
+
+        <g class="node" tabindex="0" aria-label="RPSSL.Infrastructure interfaces and request models">
+          <rect x="40" y="435" width="315" height="132" rx="20" fill="url(#infGrad)" stroke="#fbbf24"></rect>
+          <text class="node-title" x="198" y="474" text-anchor="middle">RPSSL.Infrastructure</text>
+          <text class="node-sub" x="198" y="502" text-anchor="middle">Interfaces · Request models</text>
+          <text class="node-sub" x="198" y="520" text-anchor="middle">Validators · Shared contracts</text>
+          <text class="node-sub" x="198" y="542" text-anchor="middle">No implementations</text>
+        </g>
+
+        <g class="node" tabindex="0" aria-label="RPSSL.Core pure domain with entities enums rules result pattern and response DTOs">
+          <rect x="715" y="435" width="360" height="132" rx="20" fill="url(#coreGrad)" stroke="#f87171"></rect>
+          <text class="node-title" x="895" y="474" text-anchor="middle">RPSSL.Core</text>
+          <text class="node-sub" x="895" y="502" text-anchor="middle">Entities · Enums · Rules</text>
+          <text class="node-sub" x="895" y="520" text-anchor="middle">Result&lt;T&gt; · Response DTOs</text>
+          <text class="node-sub" x="895" y="542" text-anchor="middle">Zero external project dependencies</text>
+        </g>
+
+        <text x="600" y="665" text-anchor="middle" fill="#64748b" font-size="15" font-family="system-ui, sans-serif">Controllers inject facade interfaces only. Services return Result&lt;T&gt;. New v2 work goes through the active authenticated surface.</text>
+      </svg>
+    </div>
+  </section>
+
+  <section class="rule-grid" aria-label="Concise dependency rule cards">
+    <div class="rule"><strong><code>Api</code> → <code>Application</code></strong><p>Resolve facade services through DI; controllers do not call lower-level services.</p></div>
+    <div class="rule"><strong><code>Application</code> → <code>Infrastructure</code></strong><p>Implement interfaces from the shared contract layer.</p></div>
+    <div class="rule"><strong><code>Infrastructure</code> → <code>Core</code></strong><p>Reference domain enums and DTOs without owning implementations.</p></div>
+    <div class="rule"><strong><code>Core</code> → none</strong><p>Keep the domain kernel pure and dependency-free.</p></div>
+  </section>
+</main>
+</body>
+</html>

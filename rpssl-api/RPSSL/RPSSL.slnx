@@ -1,0 +1,61 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RPSSL.Api.AppConfiguration/RPSSL.Api.AppConfiguration.csproj"/>
+    <Project Path="src/RPSSL.Api/RPSSL.Api.csproj"/>
+    <Project Path="src/RPSSL.Application/RPSSL.Application.csproj"/>
+    <Project Path="src/RPSSL.Core/RPSSL.Core.csproj"/>
+    <Project Path="src/RPSSL.Infrastructure/RPSSL.Infrastructure.csproj"/>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RPSSL.Core.Tests/RPSSL.Core.Tests.csproj"/>
+    <Project Path="tests/RPSSL.Application.Tests/RPSSL.Application.Tests.csproj"/>
+    <Project Path="tests/RPSSL.Api.Tests/RPSSL.Api.Tests.csproj"/>
+    <Project Path="tests/RPSSL.Api.AppConfiguration.Tests/RPSSL.Api.AppConfiguration.Tests.csproj"/>
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="..\..\docs\adr\ADR-0001-five-layer-solution-structure.md"/>
+    <File Path="..\..\docs\adr\ADR-0002-result-pattern-over-exceptions.md"/>
+    <File Path="..\..\docs\adr\ADR-0003-dapper-over-ef-core.md"/>
+    <File Path="..\..\docs\adr\ADR-0004-keycloak-for-authentication.md"/>
+    <File Path="..\..\docs\adr\ADR-0005-int-pk-plus-uuid-external-id.md"/>
+    <File Path="..\..\docs\adr\ADR-0006-once-per-request-user-sync.md"/>
+    <File Path="..\..\docs\adr\ADR-0007-signalr-hub-context-items.md"/>
+    <File Path="..\..\docs\adr\ADR-0008-facade-pattern-at-controller-boundary.md"/>
+    <File Path="..\..\docs\adr\ADR-0009-testcontainers-for-repository-tests.md"/>
+    <File Path="..\..\docs\adr\ADR-0010-no-v2-suffix-in-code-artifacts.md"/>
+    <File Path="..\..\docs\adr\README.md"/>
+    <File Path="..\..\docs\api\API_REFERENCE.md"/>
+    <File Path="..\..\docs\api\SIGNALR_GUIDE.md"/>
+    <File Path="..\..\docs\api\swagger-snapshot.json"/>
+    <File Path="..\..\docs\ARCHITECTURE.md"/>
+    <File Path="..\..\docs\BACKEND_PLAN.md"/>
+    <File Path="..\..\docs\BACKEND_PLAN_TASKS.md"/>
+    <File Path="..\..\docs\DATABASE.md"/>
+    <File Path="..\..\docs\DB_SCHEMA_PLAN.md"/>
+    <File Path="..\..\docs\DB_SCHEMA_TASKS.md"/>
+    <File Path="..\..\docs\DEPLOYMENT.md"/>
+    <File Path="..\..\docs\DEVELOPER_GUIDE.md"/>
+    <File Path="..\..\docs\diagrams\api-overview.html"/>
+    <File Path="..\..\docs\diagrams\architecture-layers.html"/>
+    <File Path="..\..\docs\diagrams\er-diagram.html"/>
+    <File Path="..\..\docs\diagrams\move-matrix.html"/>
+    <File Path="..\..\docs\diagrams\signalr-flow.html"/>
+    <File Path="..\..\docs\DOCUMENTATION_PLAN.md"/>
+    <File Path="..\..\docs\DOCUMENTATION_PLAN_TASKS.md"/>
+    <File Path="..\..\docs\GAMEPLAY_PLAN.md"/>
+    <File Path="..\..\docs\GAME_RULES.md"/>
+    <File Path="..\..\docs\index.html"/>
+    <File Path="..\..\docs\INDEX.md"/>
+    <File Path="..\..\docs\UI_PLAN.md"/>
+    <File Path="docs\Docker_Commands.md"/>
+    <File Path="docs\TEST_PLAN.md"/>
+  </Folder>
+  <Folder Name="/scripts/">
+    <File Path="scripts\capture-swagger.sh"/>
+    <File Path="scripts\run_coverage.ps1"/>
+    <File Path="scripts\run_coverage.sh"/>
+  </Folder>
+  <Folder Name="/scripts/sql_scripts/">
+    <File Path="scripts/sql_scripts/DB_INIT_PG.sql"/>
+  </Folder>
+</Solution>

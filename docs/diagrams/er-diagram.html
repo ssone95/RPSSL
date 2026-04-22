@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPSSL — ER Diagram</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { color-scheme: dark; --bg:#0f172a; --panel:#172033; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --dim:#64748b; --blue:#60a5fa; --green:#34d399; --amber:#fbbf24; --red:#f87171; --violet:#a78bfa; }
+  body { min-height: 100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: radial-gradient(circle at top right, #16a34a33, transparent 30rem), var(--bg); color: var(--text); padding: clamp(1rem, 3vw, 2rem); }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .shell { max-width: 1260px; margin: 0 auto; }
+  .nav { display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.3rem; font-size: .86rem; }
+  .nav a { border: 1px solid #2563eb77; border-radius: 999px; padding: .45rem .75rem; background: #1d4ed822; }
+  h1 { font-size: clamp(1.8rem, 4vw, 3.1rem); letter-spacing: -.04em; color: #f8fafc; margin-bottom: .35rem; }
+  .subtitle { color: var(--muted); max-width: 850px; line-height: 1.55; margin-bottom: 1.2rem; }
+  .viewport { overflow: auto; border: 1px solid #26364f; border-radius: 1.2rem; background: #111c2e; box-shadow: 0 18px 60px #02061755; }
+  .board { position: relative; width: 1180px; height: 980px; margin: 0 auto; }
+  .lines { position: absolute; inset: 0; width: 1180px; height: 980px; pointer-events: none; }
+  .line { fill: none; stroke: #7dd3fc; stroke-width: 2.5; opacity: .7; marker-end: url(#arrow); }
+  .line.admin { stroke: #c4b5fd; stroke-dasharray: 7 6; }
+  .line.presence { stroke: #fbbf24; }
+  .label-bg { fill: #020617; stroke: #334155; rx: 7; opacity: .96; }
+  .line-label { fill: #dbeafe; font: 700 11px system-ui, sans-serif; }
+  .table-card { position: absolute; width: 235px; height: 220px; border: 1px solid #334155; border-radius: .9rem; background: #172033; box-shadow: 0 14px 35px #02061755; overflow: hidden; }
+  .table-card:hover { border-color: var(--blue); }
+  .table-title { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .65rem .75rem; background: #0f172a; border-bottom: 1px solid #334155; color: #f8fafc; font-weight: 900; }
+  .tag { color: #0f172a; background: #93c5fd; border-radius: 999px; padding: .1rem .38rem; font-size: .62rem; font-weight: 900; }
+  .table-card ul { list-style: none; padding: .55rem .75rem .7rem; display: grid; gap: .25rem; }
+  .table-card li { display: flex; justify-content: space-between; gap: .45rem; color: #cbd5e1; font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .type { color: #94a3b8; font-family: inherit; }
+  .key { color: #fbbf24; }
+  .nullable { color: #a78bfa; }
+  .note-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: .8rem; margin-top: 1rem; }
+  .note { background: #172033cc; border: 1px solid #26364f; border-radius: 1rem; padding: 1rem; }
+  .note b { display:block; color:#f8fafc; margin-bottom:.35rem; }
+  .note span { color: var(--muted); font-size: .86rem; line-height: 1.45; }
+  code { color:#93c5fd; background:#02061788; border-radius:.25rem; padding:.06rem .25rem; }
+  @media (max-width: 700px) { body { padding: .9rem; } .board { margin: 0; } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <nav class="nav">
+    <a href="../index.html">HTML index</a>
+    <a href="../INDEX.md">Markdown index</a>
+    <a href="../DATABASE.md">Database source</a>
+    <a href="../adr/ADR-0005-int-pk-plus-uuid-external-id.md">ADR-0005</a>
+  </nav>
+  <h1>Entity-Relationship Diagram</h1>
+  <p class="subtitle">Visual map of the PostgreSQL schema. The full column reference, indexes, enum mapping, and seed rows remain in <a href="../DATABASE.md">DATABASE.md</a>.</p>
+
+  <section class="viewport" aria-label="Database ER diagram">
+    <div class="board">
+      <svg class="lines" viewBox="0 0 1180 980" aria-hidden="true">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#7dd3fc"></path>
+          </marker>
+        </defs>
+        <path class="line" d="M 265 118 L 310 118"></path>
+        <rect class="label-bg" x="274" y="86" width="70" height="23"></rect><text class="line-label" x="309" y="102" text-anchor="middle">1:1 user</text>
+
+        <path class="line admin" d="M 150 50 C 90 18, 90 150, 150 122"></path>
+        <rect class="label-bg" x="50" y="68" width="95" height="23"></rect><text class="line-label" x="98" y="84" text-anchor="middle">banned_by</text>
+
+        <path class="line admin" d="M 310 160 C 248 200, 210 205, 265 158"></path>
+        <rect class="label-bg" x="244" y="192" width="96" height="23"></rect><text class="line-label" x="292" y="208" text-anchor="middle">suspended_by</text>
+
+        <path class="line" d="M 427 270 L 427 360"></path>
+        <rect class="label-bg" x="388" y="303" width="78" height="23"></rect><text class="line-label" x="427" y="319" text-anchor="middle">stats</text>
+
+        <path class="line" d="M 545 112 L 590 112"></path>
+        <rect class="label-bg" x="547" y="80" width="90" height="23"></rect><text class="line-label" x="592" y="96" text-anchor="middle">initiator</text>
+
+        <path class="line" d="M 825 118 L 870 118"></path>
+        <rect class="label-bg" x="828" y="86" width="95" height="23"></rect><text class="line-label" x="875" y="102" text-anchor="middle">game_id</text>
+
+        <path class="line" d="M 545 155 C 655 202, 753 202, 870 155"></path>
+        <rect class="label-bg" x="674" y="190" width="95" height="23"></rect><text class="line-label" x="722" y="206" text-anchor="middle">player_id</text>
+
+        <path class="line" d="M 707 270 L 707 360"></path>
+        <rect class="label-bg" x="668" y="303" width="78" height="23"></rect><text class="line-label" x="707" y="319" text-anchor="middle">rounds</text>
+
+        <path class="line" d="M 825 430 L 870 430"></path>
+        <rect class="label-bg" x="827" y="398" width="90" height="23"></rect><text class="line-label" x="872" y="414" text-anchor="middle">round_id</text>
+
+        <path class="line" d="M 545 205 C 700 280, 760 332, 870 405"></path>
+        <rect class="label-bg" x="684" y="300" width="95" height="23"></rect><text class="line-label" x="732" y="316" text-anchor="middle">player_id</text>
+
+        <path class="line" d="M 427 580 L 427 650"></path>
+        <rect class="label-bg" x="380" y="603" width="94" height="23"></rect><text class="line-label" x="427" y="619" text-anchor="middle">leaderboard</text>
+
+        <path class="line" d="M 148 270 L 148 650"></path>
+        <rect class="label-bg" x="94" y="474" width="108" height="23"></rect><text class="line-label" x="148" y="490" text-anchor="middle">reset_by_user</text>
+
+        <path class="line presence" d="M 988 270 C 1066 392, 1066 520, 988 602"></path>
+        <rect class="label-bg" x="1000" y="446" width="130" height="23"></rect><text class="line-label" x="1065" y="462" text-anchor="middle">left_at presence</text>
+      </svg>
+
+      <article class="table-card" style="left:30px;top:50px"><div class="table-title">users <span class="tag">9 cols</span></div><ul><li><span class="key">id PK</span><span class="type">int</span></li><li><span class="key">guid UK</span><span class="type">uuid</span></li><li><span class="nullable">external_id</span><span class="type">uuid?</span></li><li><span>username</span><span class="type">varchar</span></li><li><span>is_banned</span><span class="type">bool</span></li><li><span>banned_by_user_id FK</span><span class="type">int?</span></li></ul></article>
+      <article class="table-card" style="left:310px;top:50px"><div class="table-title">players <span class="tag">9 cols</span></div><ul><li><span class="key">id PK</span><span class="type">int</span></li><li><span class="key">guid UK</span><span class="type">uuid</span></li><li><span>user_id FK/UK</span><span class="type">int</span></li><li><span>display_name</span><span class="type">varchar?</span></li><li><span>is_suspended</span><span class="type">bool</span></li><li><span>suspended_by_user_id FK</span><span class="type">int?</span></li></ul></article>
+      <article class="table-card" style="left:590px;top:50px"><div class="table-title">games <span class="tag">12 cols</span></div><ul><li><span class="key">id PK</span><span class="type">int</span></li><li><span class="key">guid UK</span><span class="type">uuid</span></li><li><span>game_mode</span><span class="type">smallint</span></li><li><span>status</span><span class="type">smallint</span></li><li><span>join_token UK</span><span class="type">uuid?</span></li><li><span>lobby_deadline</span><span class="type">timestamptz?</span></li></ul></article>
+      <article class="table-card" style="left:870px;top:50px"><div class="table-title">game_participants <span class="tag">14 cols</span></div><ul><li><span class="key">id PK</span><span class="type">int</span></li><li><span class="key">guid UK</span><span class="type">uuid</span></li><li><span>game_id FK</span><span class="type">int</span></li><li><span>player_id FK</span><span class="type">int</span></li><li><span>is_connected</span><span class="type">bool</span></li><li><span class="nullable">left_at</span><span class="type">timestamptz?</span></li></ul></article>
+      <article class="table-card" style="left:310px;top:360px"><div class="table-title">player_stats <span class="tag">8 cols</span></div><ul><li><span class="key">id PK</span><span class="type">int</span></li><li><span class="key">guid UK</span><span class="type">uuid</span></li><li><span>player_id FK</span><span class="type">int</span></li><li><span>game_mode</span><span class="type">smallint</span></li><li><span>games_played</span><span class="type">int</span></li></ul></article>
+      <article class="table-card" style="left:590px;top:360px"><div class="table-title">rounds <span class="tag">10 cols</span></div><ul><li><span class="key">id PK</span><span class="type">int</span></li><li><span class="key">guid UK</span><span class="type">uuid</span></li><li><span>game_id FK</span><span class="type">int</span></li><li><span>round_number</span><span class="type">smallint</span></li><li><span>deadline_at</span><span class="type">timestamptz</span></li><li><span>resolved_at</span><span class="type">timestamptz?</span></li></ul></article>
+      <article class="table-card" style="left:870px;top:360px"><div class="table-title">round_moves <span class="tag">9 cols</span></div><ul><li><span class="key">id PK</span><span class="type">int</span></li><li><span class="key">guid UK</span><span class="type">uuid</span></li><li><span>round_id FK</span><span class="type">int</span></li><li><span>player_id FK</span><span class="type">int</span></li><li><span class="nullable">move</span><span class="type">smallint?</span></li><li><span>points_earned</span><span class="type">smallint</span></li></ul></article>
+      <article class="table-card" style="left:310px;top:650px"><div class="table-title">leaderboard <span class="tag">10 cols</span></div><ul><li><span class="key">id PK</span><span class="type">int</span></li><li><span class="key">guid UK</span><span class="type">uuid</span></li><li><span>player_id FK</span><span class="type">int</span></li><li><span>game_mode</span><span class="type">smallint</span></li><li><span>total_points</span><span class="type">int</span></li><li><span>is_active</span><span class="type">bool</span></li></ul></article>
+      <article class="table-card" style="left:30px;top:650px"><div class="table-title">leaderboard_resets <span class="tag">7 cols</span></div><ul><li><span class="key">id PK</span><span class="type">int</span></li><li><span class="key">guid UK</span><span class="type">uuid</span></li><li><span>game_mode</span><span class="type">smallint</span></li><li><span>reset_by_user_id FK</span><span class="type">int</span></li><li><span>reset_at</span><span class="type">timestamptz</span></li></ul></article>
+    </div>
+  </section>
+
+  <section class="note-grid">
+    <div class="note"><b>External IDs</b><span>Every table has an internal <code>int id</code> and external-facing <code>uuid guid</code>. Wire contracts use GUIDs only.</span></div>
+    <div class="note"><b>Presence semantics</b><span><code>game_participants.left_at</code> marks explicit leave. A non-terminal game still blocks starting or joining a different game.</span></div>
+    <div class="note"><b>Leaderboard view</b><span><code>vw_leaderboard</code> filters inactive, banned, and reset rows; full view details live in the Markdown reference.</span></div>
+  </section>
+</main>
+</body>
+</html>

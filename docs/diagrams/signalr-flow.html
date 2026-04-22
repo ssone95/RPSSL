@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPSSL — SignalR Flow Diagrams</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { color-scheme: dark; --bg:#0f172a; --panel:#172033; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --dim:#64748b; --blue:#60a5fa; --green:#34d399; --amber:#fbbf24; --red:#f87171; --violet:#a78bfa; }
+  body { min-height: 100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: radial-gradient(circle at top left, #2563eb33, transparent 31rem), var(--bg); color: var(--text); padding: clamp(1rem, 3vw, 2rem); }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .shell { max-width: 1280px; margin: 0 auto; }
+  .nav { display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.3rem; font-size: .86rem; }
+  .nav a { border: 1px solid #2563eb77; border-radius: 999px; padding: .45rem .75rem; background: #1d4ed822; }
+  h1 { font-size: clamp(1.8rem, 4vw, 3.1rem); letter-spacing: -.04em; color: #f8fafc; margin-bottom: .35rem; }
+  .subtitle { color: var(--muted); max-width: 900px; line-height: 1.55; margin-bottom: 1.2rem; }
+  .tabs { display: flex; gap: .55rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .tab { cursor: pointer; border: 1px solid var(--line); background: #172033; color: var(--muted); border-radius: 999px; padding: .55rem .9rem; font-weight: 900; transition: .16s ease; }
+  .tab:hover { border-color: var(--blue); color: #e0f2fe; }
+  .tab.active { background: #1d4ed8; border-color: var(--blue); color: white; }
+  .diagram-card { display: none; border: 1px solid #26364f; background: #111c2e; border-radius: 1.2rem; overflow: hidden; box-shadow: 0 18px 60px #02061755; }
+  .diagram-card.active { display: block; }
+  .card-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; padding: 1rem 1.1rem; border-bottom: 1px solid #26364f; flex-wrap: wrap; }
+  .card-head h2 { color:#f8fafc; font-size: 1.05rem; margin-bottom:.25rem; }
+  .card-head p { color: var(--muted); max-width: 820px; line-height: 1.45; font-size: .88rem; }
+  .badges { display: flex; gap: .45rem; flex-wrap: wrap; }
+  .badge { border: 1px solid #334155; border-radius: 999px; background: #0f172a; color: #cbd5e1; padding: .2rem .5rem; font-size: .68rem; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; }
+  .svg-wrap { overflow-x: auto; padding: 1rem; }
+  svg { display: block; min-width: 920px; width: 100%; height: auto; }
+  .actor { fill: #172033; stroke: #60a5fa; stroke-width: 2; }
+  .actor-text { fill: #f8fafc; font: 800 13px system-ui, sans-serif; }
+  .lifeline { stroke: #334155; stroke-width: 2; stroke-dasharray: 5 7; }
+  .arrow { stroke: #93c5fd; stroke-width: 2.6; fill: none; }
+  .return { stroke: #34d399; stroke-width: 2.6; fill: none; }
+  .broadcast { stroke: #fbbf24; stroke-width: 2.6; fill: none; }
+  .note-box { fill: #0f172a; stroke: #475569; stroke-width: 1.5; rx: 12; }
+  .note-text { fill: #cbd5e1; font: 700 12px system-ui, sans-serif; }
+  .msg-bg { fill: #020617; stroke: #334155; stroke-width: 1; rx: 7; opacity: .96; }
+  .msg-text { fill: #e2e8f0; font: 700 11px system-ui, sans-serif; }
+  .guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .8rem; margin-top: 1rem; }
+  .guide-card { background:#172033cc; border:1px solid #26364f; border-radius: 1rem; padding:1rem; }
+  .guide-card b { display:block; color:#f8fafc; margin-bottom:.35rem; }
+  .guide-card span { color:var(--muted); line-height:1.45; font-size:.86rem; }
+  code { color:#93c5fd; background:#02061788; border-radius:.25rem; padding:.06rem .25rem; }
+  @media (max-width: 700px) { body { padding: .9rem; } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <nav class="nav">
+    <a href="../index.html">HTML index</a>
+    <a href="../INDEX.md">Markdown index</a>
+    <a href="../api/SIGNALR_GUIDE.md">SignalR source</a>
+    <a href="../api/API_REFERENCE.md">API reference</a>
+    <a href="../UI_PLAN.md">UI plan</a>
+  </nav>
+  <h1>SignalR Real-Time Flows</h1>
+  <p class="subtitle">Self-contained sequence diagrams for current v2 game flows. Payload shapes and full event contracts live in <a href="../api/SIGNALR_GUIDE.md">SIGNALR_GUIDE.md</a>.</p>
+
+  <div class="tabs" role="tablist" aria-label="SignalR diagrams">
+    <button class="tab active" data-tab="pve" role="tab" aria-selected="true">PVE</button>
+    <button class="tab" data-tab="pvp" role="tab" aria-selected="false">PVP lobby</button>
+    <button class="tab" data-tab="reconnect" role="tab" aria-selected="false">Reconnect</button>
+  </div>
+
+  <section class="diagram-card active" id="tab-pve" role="tabpanel">
+    <div class="card-head">
+      <div><h2>PVE: REST submits moves, SignalR broadcasts state</h2><p>PVE starts immediately. The client joins the game group for events, but move submission remains HTTP.</p></div>
+      <div class="badges"><span class="badge">Active immediately</span><span class="badge">COMPUTER seat</span></div>
+    </div>
+    <div class="svg-wrap"><svg id="svg-pve" role="img" aria-label="PVE sequence diagram"></svg></div>
+  </section>
+
+  <section class="diagram-card" id="tab-pvp" role="tabpanel">
+    <div class="card-head">
+      <div><h2>PVP lobby: frontend share link, API join, then group rejoin</h2><p>Alice shares a browser route. Bob's UI calls the API join endpoint, then connects to SignalR and invokes <code>JoinGameGroup</code>.</p></div>
+      <div class="badges"><span class="badge">LobbyState</span><span class="badge">GameStarted</span><span class="badge">RoundStarted</span></div>
+    </div>
+    <div class="svg-wrap"><svg id="svg-pvp" role="img" aria-label="PVP lobby sequence diagram"></svg></div>
+  </section>
+
+  <section class="diagram-card" id="tab-reconnect" role="tabpanel">
+    <div class="card-head">
+      <div><h2>Reconnect: rejoin the hub group, then rehydrate</h2><p><code>GET /v2/Games/{guid}/state</code> is an HTTP fallback snapshot. It does not replace <code>JoinGameGroup</code>, which restores group membership.</p></div>
+      <div class="badges"><span class="badge">withAutomaticReconnect</span><span class="badge">JoinGameGroup</span></div>
+    </div>
+    <div class="svg-wrap"><svg id="svg-reconnect" role="img" aria-label="Reconnect sequence diagram"></svg></div>
+  </section>
+
+  <section class="guide">
+    <div class="guide-card"><b>Group join is not lobby join</b><span><code>JoinGameGroup(gameGuid)</code> subscribes an existing participant to events. First-time lobby joins use <code>POST /v2/Games/join/{joinToken}</code>.</span></div>
+    <div class="guide-card"><b>Lobby state event</b><span><code>LobbyState</code> is emitted while a lobby is still <code>Pending</code> and participant presence/count changes.</span></div>
+    <div class="guide-card"><b>Explicit leave differs from disconnect</b><span>REST leave records leave semantics. <code>LeaveGameGroup</code> only unsubscribes from real-time events.</span></div>
+  </section>
+</main>
+
+<script>
+const diagrams = {
+  pve: {
+    actors: ["Client", "HTTP API", "GameHub / Notifier", "Game services", "Database"],
+    steps: [
+      { from:0, to:1, text:"POST /v2/Games/pve" },
+      { from:1, to:3, text:"StartPveAsync" },
+      { from:3, to:4, text:"insert game + participants + round 1" },
+      { from:1, to:0, text:"200 GameDto (Active)", kind:"return" },
+      { from:0, to:2, text:"connect /hubs/game?access_token=..." },
+      { from:2, to:3, text:"Sync user + resolve player once" },
+      { from:0, to:2, text:"JoinGameGroup(gameGuid)" },
+      { from:2, to:3, text:"validate participant + mark connected" },
+      { from:2, to:0, text:"GameStateDto snapshot", kind:"return" },
+      { note:"Register event handlers before JoinGameGroup; PVE rounds can resolve quickly." },
+      { from:0, to:1, text:"POST /v2/Games/{guid}/rounds/1/move" },
+      { from:1, to:3, text:"SubmitMoveAsync" },
+      { from:3, to:4, text:"save human + COMPUTER move, resolve" },
+      { from:2, to:0, text:"MoveAcknowledged", kind:"broadcast" },
+      { from:2, to:0, text:"RoundResolved; then next RoundStarted or GameCompleted", kind:"broadcast" }
+    ]
+  },
+  pvp: {
+    actors: ["Alice UI", "Bob UI", "HTTP API", "GameHub / Notifier", "Services + DB"],
+    steps: [
+      { from:0, to:2, text:"POST /v2/Games/pvp" },
+      { from:2, to:4, text:"create Pending game + Alice participant + joinToken" },
+      { from:2, to:0, text:"200 LobbyDto", kind:"return" },
+      { from:0, to:3, text:"connect + JoinGameGroup(gameGuid)" },
+      { from:3, to:0, text:"GameStateDto (Pending)", kind:"return" },
+      { note:"Alice shares /play/join/{joinToken}; do not share the API endpoint as a browser URL." },
+      { from:1, to:2, text:"POST /v2/Games/join/{joinToken}" },
+      { from:2, to:4, text:"insert Bob; if full, start game + round 1" },
+      { from:3, to:0, text:"GameStarted + RoundStarted", kind:"broadcast" },
+      { from:2, to:1, text:"200 GameDto or LobbyDto", kind:"return" },
+      { from:1, to:3, text:"connect + JoinGameGroup(gameGuid)" },
+      { from:3, to:1, text:"GameStateDto snapshot", kind:"return" },
+      { from:0, to:2, text:"POST move for round 1" },
+      { from:1, to:2, text:"POST move for round 1" },
+      { from:2, to:4, text:"resolve round and update scores" },
+      { from:3, to:[0,1], text:"MoveAcknowledged to submitters", kind:"broadcast" },
+      { from:3, to:[0,1], text:"RoundResolved; next RoundStarted or GameCompleted", kind:"broadcast" }
+    ]
+  },
+  reconnect: {
+    actors: ["Client", "SignalR transport", "GameHub", "Game services", "Other clients"],
+    steps: [
+      { note:"Mid-game WebSocket drops." },
+      { from:1, to:2, text:"disconnect observed" },
+      { from:2, to:3, text:"HandleParticipantConnection(false)" },
+      { from:2, to:4, text:"ParticipantConnectionChanged(false)", kind:"broadcast" },
+      { from:0, to:1, text:"withAutomaticReconnect succeeds" },
+      { from:0, to:2, text:"JoinGameGroup(gameGuid)" },
+      { from:2, to:3, text:"validate participant + mark connected" },
+      { from:2, to:0, text:"GameStateDto snapshot", kind:"return" },
+      { from:2, to:4, text:"ParticipantConnectionChanged(true)", kind:"broadcast" },
+      { note:"If hub rejoin fails, GET /v2/Games/{guid}/state can render a fallback snapshot only." },
+      { from:0, to:3, text:"optional HTTP state fallback" },
+      { from:3, to:0, text:"GameStateDto", kind:"return" }
+    ]
+  }
+};
+
+function wrapText(text, max = 34) {
+  const words = text.split(" ");
+  const lines = [];
+  let current = "";
+  words.forEach(word => {
+    if ((current + " " + word).trim().length > max && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = (current + " " + word).trim();
+    }
+  });
+  if (current) lines.push(current);
+  return lines;
+}
+
+function el(name, attrs = {}) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+  return node;
+}
+
+function textNode(lines, x, y, cls, anchor = "middle") {
+  const text = el("text", { x, y, class: cls, "text-anchor": anchor });
+  lines.forEach((line, index) => {
+    const tspan = el("tspan", { x, dy: index ? 14 : 0 });
+    tspan.textContent = line;
+    text.appendChild(tspan);
+  });
+  return text;
+}
+
+function drawDiagram(svgId, diagram) {
+  const svg = document.getElementById(svgId);
+  const laneGap = 220;
+  const left = 110;
+  const top = 38;
+  const row = 70;
+  const width = left * 2 + laneGap * (diagram.actors.length - 1);
+  const height = 130 + row * diagram.steps.length;
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.replaceChildren();
+
+  const defs = el("defs");
+  defs.innerHTML = `<marker id="${svgId}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#93c5fd"/></marker><marker id="${svgId}-return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#34d399"/></marker><marker id="${svgId}-broadcast" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#fbbf24"/></marker>`;
+  svg.appendChild(defs);
+
+  const xs = diagram.actors.map((_, index) => left + index * laneGap);
+  diagram.actors.forEach((actor, index) => {
+    const x = xs[index];
+    svg.appendChild(el("rect", { class:"actor", x:x - 78, y:top, width:156, height:42, rx:12 }));
+    svg.appendChild(textNode(wrapText(actor, 18), x, top + 25, "actor-text"));
+    svg.appendChild(el("path", { class:"lifeline", d:`M ${x} ${top + 52} L ${x} ${height - 28}` }));
+  });
+
+  diagram.steps.forEach((step, index) => {
+    const y = top + 92 + index * row;
+    if (step.note) {
+      svg.appendChild(el("rect", { class:"note-box", x:42, y:y - 21, width:width - 84, height:43, rx:12 }));
+      svg.appendChild(textNode(wrapText(step.note, 90), width / 2, y - 3, "note-text"));
+      return;
+    }
+
+    const targets = Array.isArray(step.to) ? step.to : [step.to];
+    targets.forEach((target, offset) => {
+      const fromX = xs[step.from];
+      const toX = xs[target];
+      const yy = y + offset * 13;
+      const cls = step.kind === "return" ? "return" : step.kind === "broadcast" ? "broadcast" : "arrow";
+      const marker = step.kind === "return" ? `url(#${svgId}-return)` : step.kind === "broadcast" ? `url(#${svgId}-broadcast)` : `url(#${svgId}-arrow)`;
+      svg.appendChild(el("path", { class:cls, d:`M ${fromX} ${yy} L ${toX} ${yy}`, "marker-end":marker }));
+    });
+
+    const minX = Math.min(xs[step.from], ...targets.map(t => xs[t]));
+    const maxX = Math.max(xs[step.from], ...targets.map(t => xs[t]));
+    const labelX = (minX + maxX) / 2;
+    const labelLines = wrapText(step.text, Math.max(24, Math.floor((maxX - minX) / 8)));
+    const boxWidth = Math.min(maxX - minX - 18, 260);
+    const boxHeight = 20 + (labelLines.length - 1) * 14;
+    svg.appendChild(el("rect", { class:"msg-bg", x:labelX - boxWidth / 2, y:y - 34, width:boxWidth, height:boxHeight, rx:7 }));
+    svg.appendChild(textNode(labelLines, labelX, y - 20, "msg-text"));
+  });
+}
+
+drawDiagram("svg-pve", diagrams.pve);
+drawDiagram("svg-pvp", diagrams.pvp);
+drawDiagram("svg-reconnect", diagrams.reconnect);
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(item => {
+      const selected = item === tab;
+      item.classList.toggle("active", selected);
+      item.setAttribute("aria-selected", selected ? "true" : "false");
+    });
+    document.querySelectorAll(".diagram-card").forEach(card => card.classList.remove("active"));
+    document.getElementById(`tab-${tab.dataset.tab}`).classList.add("active");
+  });
+});
+</script>
+</body>
+</html>

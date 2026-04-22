@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPSSL — Move Win Matrix</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { color-scheme: dark; --bg:#0f172a; --panel:#172033; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --dim:#64748b; --blue:#60a5fa; --green:#4ade80; --amber:#fbbf24; --red:#f87171; }
+  body { min-height: 100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: radial-gradient(circle at bottom left, #dc262633, transparent 30rem), var(--bg); color: var(--text); padding: clamp(1rem, 3vw, 2rem); }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .shell { max-width: 1180px; margin: 0 auto; }
+  .nav { display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.3rem; font-size: .86rem; }
+  .nav a { border: 1px solid #2563eb77; border-radius: 999px; padding: .45rem .75rem; background: #1d4ed822; }
+  h1 { font-size: clamp(1.8rem, 4vw, 3.1rem); letter-spacing: -.04em; color: #f8fafc; margin-bottom: .35rem; }
+  .subtitle { color: var(--muted); max-width: 830px; line-height: 1.55; margin-bottom: 1.2rem; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 1rem; align-items: start; }
+  .card { background: #111c2e; border: 1px solid #26364f; border-radius: 1.2rem; padding: clamp(.8rem, 2vw, 1.2rem); box-shadow: 0 18px 60px #02061755; }
+  .matrix-wrap { overflow: auto; padding-bottom: .4rem; }
+  table { border-collapse: separate; border-spacing: .38rem; min-width: 720px; width: 100%; }
+  th { color: var(--muted); font-size: .78rem; padding: .45rem .35rem; text-align: center; white-space: nowrap; }
+  th.row { text-align: right; color: #cbd5e1; width: 104px; }
+  td { height: 76px; border: 2px solid; border-radius: .85rem; text-align: center; vertical-align: middle; cursor: pointer; transition: .16s ease; font-weight: 800; outline: none; }
+  td:hover, td:focus-visible, td.selected { transform: translateY(-2px) scale(1.03); box-shadow: 0 0 0 3px #60a5fa99, 0 16px 28px #02061766; }
+  .win { background:#052e16; color:#86efac; border-color:#15803d; }
+  .loss { background:#450a0a; color:#fecaca; border-color:#991b1b; }
+  .draw { background:#1e293b; color:#cbd5e1; border-color:#475569; }
+  .cell-icon { display: block; font-size: 1.25rem; margin-bottom: .15rem; }
+  .cell-word { display: block; font-size: .76rem; }
+  .legend { display: flex; gap: .9rem; flex-wrap: wrap; margin-top: .8rem; color: var(--muted); font-size: .82rem; }
+  .legend span { display: inline-flex; align-items: center; gap: .35rem; }
+  .swatch { width: .9rem; height: .9rem; border-radius: .25rem; border: 2px solid; display: inline-block; }
+  .side { display: grid; gap: 1rem; position: sticky; top: 1rem; }
+  .detail h2 { color:#f8fafc; font-size: 1.1rem; margin-bottom: .45rem; }
+  .detail p { color: var(--muted); line-height: 1.55; font-size: .9rem; }
+  .points { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .85rem; }
+  .point { background:#0f172a; border:1px solid #26364f; border-radius:.75rem; padding:.75rem .5rem; text-align:center; }
+  .point b { display:block; font-size:1.35rem; }
+  .point span { color:var(--muted); font-size:.72rem; }
+  .moves { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+  .move { background:#0f172a; border:1px solid #26364f; border-radius:.7rem; padding:.55rem .35rem; text-align:center; }
+  .move b { display:block; color:#f8fafc; font-size:.78rem; margin-top:.2rem; }
+  .move span { color:var(--dim); font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } .side { position: static; } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <nav class="nav">
+    <a href="../index.html">HTML index</a>
+    <a href="../INDEX.md">Markdown index</a>
+    <a href="../GAME_RULES.md">Game rules source</a>
+  </nav>
+  <h1>Move Win Matrix</h1>
+  <p class="subtitle">Rows are the attacking move; columns are the defending move. Select any cell for the outcome, flavor text, and round points. Canonical rules live in <a href="../GAME_RULES.md">GAME_RULES.md</a>.</p>
+
+  <div class="layout">
+    <section class="card">
+      <div class="matrix-wrap">
+        <table id="matrix" aria-label="Rock Paper Scissors Lizard Spock win matrix"></table>
+      </div>
+      <div class="legend">
+        <span><i class="swatch win"></i> attacker wins</span>
+        <span><i class="swatch loss"></i> attacker loses</span>
+        <span><i class="swatch draw"></i> draw</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card detail" id="detail" aria-live="polite">
+        <h2>Choose a cell</h2>
+        <p>Hover, click, or tab to a matrix cell to inspect the exact matchup.</p>
+      </section>
+      <section class="card">
+        <div class="moves" id="moves"></div>
+      </section>
+      <section class="card">
+        <div class="points">
+          <div class="point"><b style="color:var(--green)">+2</b><span>Win</span></div>
+          <div class="point"><b style="color:var(--amber)">+1</b><span>Draw</span></div>
+          <div class="point"><b style="color:var(--red)">+0</b><span>Loss / forfeit</span></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<script>
+const moves = [
+  { id: 1, name: "Rock", emoji: "🪨" },
+  { id: 2, name: "Paper", emoji: "📄" },
+  { id: 3, name: "Scissors", emoji: "✂️" },
+  { id: 4, name: "Lizard", emoji: "🦎" },
+  { id: 5, name: "Spock", emoji: "🖖" }
+];
+
+const wins = {
+  Rock: { Scissors: "Rock crushes Scissors", Lizard: "Rock crushes Lizard" },
+  Paper: { Rock: "Paper covers Rock", Spock: "Paper disproves Spock" },
+  Scissors: { Paper: "Scissors cuts Paper", Lizard: "Scissors decapitates Lizard" },
+  Lizard: { Paper: "Lizard eats Paper", Spock: "Lizard poisons Spock" },
+  Spock: { Rock: "Spock vaporizes Rock", Scissors: "Spock smashes Scissors" }
+};
+
+const matrix = document.getElementById("matrix");
+const detail = document.getElementById("detail");
+const moveList = document.getElementById("moves");
+
+function outcome(attacker, defender) {
+  if (attacker === defender) return { type: "draw", icon: "⚖️", word: "Draw", text: "Same move — the round is a draw.", points: "+1" };
+  if (wins[attacker][defender]) return { type: "win", icon: "✅", word: "Win", text: wins[attacker][defender], points: "+2" };
+  return { type: "loss", icon: "❌", word: "Loss", text: wins[defender][attacker], points: "+0" };
+}
+
+function show(attacker, defender, cell) {
+  document.querySelectorAll("td.selected").forEach(td => td.classList.remove("selected"));
+  if (cell) cell.classList.add("selected");
+  const result = outcome(attacker, defender);
+  const moveA = moves.find(m => m.name === attacker);
+  const moveD = moves.find(m => m.name === defender);
+  detail.innerHTML = `<h2>${moveA.emoji} ${attacker} vs ${moveD.emoji} ${defender}</h2><p><strong>${result.word} (${result.points})</strong><br>${result.text}</p>`;
+}
+
+function buildMatrix() {
+  const head = document.createElement("tr");
+  head.appendChild(document.createElement("th"));
+  moves.forEach(move => {
+    const th = document.createElement("th");
+    th.innerHTML = `${move.emoji}<br>${move.name}`;
+    head.appendChild(th);
+  });
+  matrix.appendChild(head);
+
+  moves.forEach(attacker => {
+    const row = document.createElement("tr");
+    const th = document.createElement("th");
+    th.className = "row";
+    th.textContent = `${attacker.emoji} ${attacker.name}`;
+    row.appendChild(th);
+    moves.forEach(defender => {
+      const result = outcome(attacker.name, defender.name);
+      const td = document.createElement("td");
+      td.className = result.type;
+      td.tabIndex = 0;
+      td.innerHTML = `<span class="cell-icon">${result.icon}</span><span class="cell-word">${result.word}</span>`;
+      td.setAttribute("aria-label", `${attacker.name} against ${defender.name}: ${result.word}. ${result.text}`);
+      td.addEventListener("mouseenter", () => show(attacker.name, defender.name, td));
+      td.addEventListener("focus", () => show(attacker.name, defender.name, td));
+      td.addEventListener("click", () => show(attacker.name, defender.name, td));
+      row.appendChild(td);
+    });
+    matrix.appendChild(row);
+  });
+}
+
+function buildMoves() {
+  moves.forEach(move => {
+    const div = document.createElement("div");
+    div.className = "move";
+    div.innerHTML = `${move.emoji}<b>${move.name}</b><span>wire ${move.id}</span>`;
+    moveList.appendChild(div);
+  });
+}
+
+buildMatrix();
+buildMoves();
+show("Rock", "Scissors", document.querySelector("td.win"));
+</script>
+</body>
+</html>

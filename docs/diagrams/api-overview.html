@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPSSL — API Overview</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { color-scheme: dark; --bg:#0f172a; --panel:#172033; --panel2:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --dim:#64748b; --blue:#60a5fa; --green:#34d399; --amber:#fbbf24; --violet:#a78bfa; --red:#f87171; }
+  body { min-height: 100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: radial-gradient(circle at top left, #0ea5e933, transparent 32rem), var(--bg); color: var(--text); padding: clamp(1rem, 3vw, 2rem); }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .shell { max-width: 1280px; margin: 0 auto; }
+  .nav { display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.3rem; font-size: .86rem; }
+  .nav a { border: 1px solid #2563eb77; border-radius: 999px; padding: .45rem .75rem; background: #1d4ed822; }
+  h1 { font-size: clamp(1.8rem, 4vw, 3.1rem); letter-spacing: -.04em; color: #f8fafc; margin-bottom: .35rem; }
+  .subtitle { color: var(--muted); max-width: 850px; line-height: 1.55; margin-bottom: 1.2rem; }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+  .tile { background: #172033cc; border: 1px solid #26364f; border-radius: 1rem; padding: 1rem; }
+  .tile b { color: #f8fafc; display: block; margin-bottom: .28rem; }
+  .tile span { color: var(--muted); font-size: .86rem; line-height: 1.45; }
+  .controls { position: sticky; top: 0; z-index: 5; display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; background: #0f172af2; border: 1px solid #26364f; border-radius: 1rem; padding: .8rem; margin: 1rem 0; backdrop-filter: blur(12px); }
+  .group { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; }
+  .label { color: var(--dim); text-transform: uppercase; letter-spacing: .1em; font-weight: 900; font-size: .68rem; margin-right: .15rem; }
+  .btn { cursor: pointer; border: 1px solid var(--line); background: #172033; color: var(--muted); border-radius: 999px; padding: .36rem .7rem; font-weight: 800; font-size: .76rem; transition: .16s ease; }
+  .btn:hover { border-color: var(--blue); color: #e0f2fe; }
+  .btn.active { background: #1d4ed8; border-color: #60a5fa; color: white; }
+  input[type=search] { margin-left: auto; min-width: min(100%, 260px); background: #172033; border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: .55rem .85rem; outline: none; }
+  input[type=search]:focus { border-color: var(--blue); }
+  .stats { color: var(--dim); font-size: .82rem; margin-bottom: .7rem; }
+  .table-wrap { overflow-x: auto; border: 1px solid #26364f; border-radius: 1rem; background: #111c2e; box-shadow: 0 18px 60px #02061755; }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  th { color: var(--dim); text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; padding: .8rem .85rem; background: #0f172a; position: sticky; top: 0; z-index: 2; }
+  td { border-top: 1px solid #26364f; padding: .72rem .85rem; vertical-align: middle; color: #cbd5e1; font-size: .85rem; }
+  tr:hover td { background: #1e293b66; }
+  .route { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #e2e8f0; white-space: nowrap; }
+  .param { color: var(--amber); }
+  .badge { display: inline-flex; align-items: center; border: 1px solid; border-radius: .45rem; padding: .16rem .46rem; font-size: .72rem; font-weight: 900; white-space: nowrap; }
+  .method { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-width: 3.8rem; justify-content: center; }
+  .GET { color:#86efac; background:#064e3b; border-color:#047857; }
+  .POST { color:#bfdbfe; background:#1e3a8a; border-color:#2563eb; }
+  .PATCH { color:#fde68a; background:#713f12; border-color:#b45309; }
+  .v1 { color:#d6d3d1; background:#292524; border-color:#57534e; }
+  .v2 { color:#bbf7d0; background:#14532d; border-color:#16a34a; }
+  .public { color:#cbd5e1; background:#1f2937; border-color:#4b5563; }
+  .user { color:#bae6fd; background:#0c4a6e; border-color:#0284c7; }
+  .admin { color:#ddd6fe; background:#4c1d95; border-color:#7c3aed; }
+  .tag { color:#bfdbfe; background:#1e293b; border-color:#475569; }
+  .empty { text-align: center; color: var(--dim); padding: 2rem; }
+  @media (max-width: 780px) { input[type=search] { margin-left: 0; width: 100%; } .controls { position: static; } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <nav class="nav">
+    <a href="../index.html">HTML index</a>
+    <a href="../INDEX.md">Markdown index</a>
+    <a href="../api/API_REFERENCE.md">API reference</a>
+    <a href="../UI_PLAN.md">UI plan</a>
+  </nav>
+  <h1>API Overview</h1>
+  <p class="subtitle">Filterable endpoint map derived from the current controllers. For request and response schemas, use the canonical <a href="../api/API_REFERENCE.md">API_REFERENCE.md</a>.</p>
+
+  <section class="summary" aria-label="API orientation">
+    <div class="tile"><b>v1 is frozen</b><span>Anonymous quickplay only: choices, random choice, and one-round play.</span></div>
+    <div class="tile"><b>v2 is active</b><span>Authenticated game lifecycle, profiles, leaderboard/scoreboard, admin, and SignalR-compatible game state.</span></div>
+    <div class="tile"><b>Share link is UI-owned</b><span>Players open <code>/play/join/{joinToken}</code>; the UI then calls the API join endpoint.</span></div>
+  </section>
+
+  <section class="controls" aria-label="Endpoint filters">
+    <div class="group" data-filter="version"><span class="label">Version</span><button class="btn active" data-value="all">All</button><button class="btn" data-value="v1">v1</button><button class="btn" data-value="v2">v2</button></div>
+    <div class="group" data-filter="method"><span class="label">Method</span><button class="btn active" data-value="all">All</button><button class="btn" data-value="GET">GET</button><button class="btn" data-value="POST">POST</button><button class="btn" data-value="PATCH">PATCH</button></div>
+    <div class="group" data-filter="auth"><span class="label">Auth</span><button class="btn active" data-value="all">All</button><button class="btn" data-value="public">Public</button><button class="btn" data-value="user">User</button><button class="btn" data-value="admin">Admin</button></div>
+    <input id="search" type="search" placeholder="Search route, tag, or note" autocomplete="off">
+  </section>
+
+  <div class="stats" id="stats"></div>
+  <div class="table-wrap">
+    <table aria-describedby="stats">
+      <thead><tr><th>Version</th><th>Method</th><th>Route</th><th>Area</th><th>Auth</th><th>Visual note</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const endpoints = [
+  { version:"v1", method:"GET", route:"/v1/game/choices", tag:"Game", auth:"public", note:"Frozen anonymous move list" },
+  { version:"v1", method:"GET", route:"/v1/game/choice", tag:"Game", auth:"public", note:"Frozen anonymous random move" },
+  { version:"v1", method:"POST", route:"/v1/game/play", tag:"Game", auth:"public", note:"Frozen one-round quickplay" },
+  { version:"v2", method:"POST", route:"/api/v2/Auth/register", tag:"Auth", auth:"public", note:"Registration surface" },
+  { version:"v2", method:"GET", route:"/v2/Users/me", tag:"Users", auth:"user", note:"Current user, profile, and active game" },
+  { version:"v2", method:"POST", route:"/v2/Users/me/deactivate", tag:"Users", auth:"user", note:"Self-deactivate user" },
+  { version:"v2", method:"POST", route:"/v2/Users/me/reactivate", tag:"Users", auth:"user", note:"Reactivate user" },
+  { version:"v2", method:"POST", route:"/v2/Players/me/profile", tag:"Players", auth:"user", note:"Ensure player profile exists" },
+  { version:"v2", method:"PATCH", route:"/v2/Players/me/profile", tag:"Players", auth:"user", note:"Update display name" },
+  { version:"v2", method:"POST", route:"/v2/Players/me/deactivate", tag:"Players", auth:"user", note:"Self-deactivate player profile" },
+  { version:"v2", method:"POST", route:"/v2/Players/me/reactivate", tag:"Players", auth:"user", note:"Reactivate player profile" },
+  { version:"v2", method:"POST", route:"/v2/Games/pve", tag:"Games", auth:"user", note:"Start active PVE game" },
+  { version:"v2", method:"POST", route:"/v2/Games/pvp", tag:"Games", auth:"user", note:"Create two-player lobby" },
+  { version:"v2", method:"POST", route:"/v2/Games/multiplayer", tag:"Games", auth:"user", note:"Create 3–9 player lobby" },
+  { version:"v2", method:"POST", route:"/v2/Games/join/{joinToken}", tag:"Games", auth:"user", note:"API join after browser share link" },
+  { version:"v2", method:"POST", route:"/v2/Games/{gameGuid}/leave", tag:"Games", auth:"user", note:"Explicit leave; sets presence semantics" },
+  { version:"v2", method:"POST", route:"/v2/Games/{gameGuid}/rounds/{roundNumber}/move", tag:"Games", auth:"user", note:"REST move submission, not a hub method" },
+  { version:"v2", method:"GET", route:"/v2/Games/{gameGuid}/state", tag:"Games", auth:"user", note:"Rehydrate or HTTP fallback snapshot" },
+  { version:"v2", method:"GET", route:"/v2/Leaderboard/{mode}/{top?}", tag:"Leaderboard", auth:"user", note:"Authenticated top-N by mode" },
+  { version:"v2", method:"GET", route:"/v2/Leaderboard/{mode}/scoreboard", tag:"Leaderboard", auth:"user", note:"Latest completed matches by mode since reset" },
+  { version:"v2", method:"POST", route:"/v2/Leaderboard/reset", tag:"Leaderboard", auth:"admin", note:"Admin mode reset" },
+  { version:"v2", method:"POST", route:"/v2/admin/users/{userGuid}/ban", tag:"Admin", auth:"admin", note:"Ban user" },
+  { version:"v2", method:"POST", route:"/v2/admin/users/{userGuid}/unban", tag:"Admin", auth:"admin", note:"Unban user" },
+  { version:"v2", method:"POST", route:"/v2/admin/players/{playerGuid}/suspend", tag:"Admin", auth:"admin", note:"Suspend player" },
+  { version:"v2", method:"POST", route:"/v2/admin/players/{playerGuid}/unsuspend", tag:"Admin", auth:"admin", note:"Unsuspend player" }
+];
+
+const filters = { version: "all", method: "all", auth: "all" };
+let search = "";
+const tbody = document.getElementById("tbody");
+const stats = document.getElementById("stats");
+
+function badge(text, cls) {
+  const span = document.createElement("span");
+  span.className = `badge ${cls}`;
+  span.textContent = text;
+  return span;
+}
+
+function routeFragment(route) {
+  const frag = document.createDocumentFragment();
+  route.split(/(\{[^}]+\})/g).filter(Boolean).forEach(part => {
+    const span = document.createElement("span");
+    span.textContent = part;
+    if (part.startsWith("{")) span.className = "param";
+    frag.appendChild(span);
+  });
+  return frag;
+}
+
+function render() {
+  const visible = endpoints.filter(e => {
+    if (filters.version !== "all" && e.version !== filters.version) return false;
+    if (filters.method !== "all" && e.method !== filters.method) return false;
+    if (filters.auth !== "all" && e.auth !== filters.auth) return false;
+    const haystack = `${e.route} ${e.tag} ${e.note}`.toLowerCase();
+    return !search || haystack.includes(search);
+  });
+
+  tbody.replaceChildren();
+  visible.forEach(e => {
+    const tr = document.createElement("tr");
+    const version = document.createElement("td");
+    const method = document.createElement("td");
+    const route = document.createElement("td");
+    const tag = document.createElement("td");
+    const auth = document.createElement("td");
+    const note = document.createElement("td");
+
+    version.appendChild(badge(e.version, e.version));
+    method.appendChild(badge(e.method, e.method));
+    route.className = "route";
+    route.appendChild(routeFragment(e.route));
+    tag.appendChild(badge(e.tag, "tag"));
+    auth.appendChild(badge(e.auth === "public" ? "Public" : e.auth === "admin" ? "Admin" : "User", e.auth));
+    note.textContent = e.note;
+    [version, method, route, tag, auth, note].forEach(td => tr.appendChild(td));
+    tbody.appendChild(tr);
+  });
+
+  if (!visible.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "empty";
+    td.textContent = "No endpoints match the current filters.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+
+  stats.textContent = `Showing ${visible.length} of ${endpoints.length} endpoints`;
+}
+
+document.querySelectorAll(".group").forEach(group => {
+  group.querySelectorAll("button").forEach(button => {
+    button.addEventListener("click", () => {
+      filters[group.dataset.filter] = button.dataset.value;
+      group.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === button));
+      render();
+    });
+  });
+});
+
+document.getElementById("search").addEventListener("input", event => {
+  search = event.target.value.trim().toLowerCase();
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

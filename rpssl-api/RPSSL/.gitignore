@@ -1,0 +1,38 @@
+# Build results
+bin/
+obj/
+
+# Specific files that we don't want to track
+coverage-report
+Directory.Packages.props
+RPSSL.sln.DotSettings.user
+coverage.cobertura.xml
+TestResults/
+
+.DS_Store
+**/.DS_Store
+
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Visual Studio cache/options
+.vs/
+
+# Visual Studio Code
+.vscode/
+
+# Rider
+.idea/
+
+# NuGet Packages
+*.nupkg
+*.snupkg
+packages/
+
+# Others
+*.log
+*.tmp
+*.temp

@@ -1,0 +1,171 @@
+# Tasks: RPSLS Database Schema (PostgreSQL)
+
+> **Navigation**: [Index](INDEX.md) · [Database](DATABASE.md) · [Schema Plan](DB_SCHEMA_PLAN.md) · [Backend Plan](BACKEND_PLAN.md)
+
+## Instructions
+
+This document is the **execution checklist** for the database-schema work specified in [DB_SCHEMA_PLAN.md](./DB_SCHEMA_PLAN.md). The plan is the authoritative source of truth for *what* and *why*; this document is the authoritative source for *which discrete units of work remain* and *which have already shipped*. Read both before opening a PR — every task below maps 1:1 to one or more lines in the plan.
+
+### How to use this file
+
+1. **Pick a task that is `[ ]` and whose dependencies are `[x]`.** Tasks are ordered roughly by dependency (extension → tables → indexes → view → seed → entities → provider → wiring → verification). Where order is non-strict, that is called out inline.
+2. **Read the corresponding section of `DB_SCHEMA_PLAN.md`** before writing code. Do not infer behavior from the task label alone — the plan carries the rationale, the column comments, the `CHECK` semantics, and the cross-references to [GAMEPLAY_PLAN.md](./GAMEPLAY_PLAN.md) and [BACKEND_PLAN.md](./BACKEND_PLAN.md) you need to get the implementation right.
+3. **Mark the task `[x]` only when it is fully done**: code merged, file present at the documented path, all referenced constraints / indexes / seeds present, and the relevant verification step (§Verification) passes locally.
+4. **Do not reorder, rename, or merge tasks** without updating the plan first. If a task turns out to be wrong, fix the plan, then update the task here.
+5. **Do not skip verification tasks.** They are the contract that says "the schema actually works as designed", not optional polish.
+6. **When every task is `[x]`, post a summary in chat** covering: (a) what was delivered, (b) any deviations from the plan with rationale, (c) any verification step that was waived and why, (d) follow-up items spawned by this work.
+
+### Hard constraints (apply to every task)
+
+- **No comments** in C# (`///`, `//`, `/* */`) or SQL (`--`, `/* */`). Naming carries the meaning. The plan documents intent in markdown; the code does not duplicate it.
+- **Entities live exclusively in `RPSSL.Core/Entities/`** under the documented sub-folders. Do not place entities in `RPSSL.Application` or `RPSSL.Infrastructure`.
+- **Repository / service interfaces live in `RPSSL.Infrastructure/Abstractions/`** under the documented sub-folder (see [BACKEND_PLAN.md §1](./BACKEND_PLAN.md)). Implementations live in `RPSSL.Application`.
+- **Enum values stored as `smallint`** mirroring the C# enums in `RPSSL.Core/Enums/GameEnums.cs`. Never use raw integer literals at the call site — always reference the enum.
+- **Every FK is `int NOT NULL`** except documented nullable semantics (`users.banned_by_user_id`, `players.suspended_by_user_id`, and `games.initiator_player_id` for PVE).
+- **`timestamptz` everywhere.** Never plain `timestamp`.
+- **All identifiers `snake_case`, unquoted** in SQL.
+- **Single transaction** for any multi-table write (see plan §Transactions and the leaderboard / player_stats upsert flow).
+
+### Conventions used in this checklist
+
+- A task that touches an existing file is preferred over creating a new one.
+- A task labeled "**(verify)**" is a manual or scripted check, not a code change.
+- A `[x]` here means the work is verified shipped on `main` against the current plan; if you discover otherwise, downgrade it to `[ ]` and add a note.
+
+---
+
+## 1. Provider switch (SQL Server → PostgreSQL)
+
+- [x] **1.1** Add `Npgsql` package reference to `RPSSL.Application` and remove `Microsoft.Data.SqlClient`.
+- [x] **1.2** Replace the `IDbConnection` registration in [`RPSSL.Application/DependencyInjection.cs`](../rpssl-api/RPSSL/src/RPSSL.Application/DependencyInjection.cs) with `NpgsqlConnection` reading `DbConfiguration:ConnectionString`.
+- [x] **1.3** Update connection strings in `appsettings*.json` to point at the `Docker/postgres` service (`Host=localhost;Port=5432;Database=rpsls;Username=rpsls;Password=…`).
+- [x] **1.4** Wire [`scripts/sql_scripts/DB_INIT_PG.sql`](../rpssl-api/RPSSL/scripts/sql_scripts/DB_INIT_PG.sql) into the Postgres container via `docker-compose.yml` (`/docker-entrypoint-initdb.d/01-init.sql`).
+- [x] **1.5** Adapt [`BaseRepository.cs`](../rpssl-api/RPSSL/src/RPSSL.Application/Data/Database/Repositories/BaseRepository.cs): replace `OUTPUT INSERTED.*` with `RETURNING id, guid`, drop `[brackets]` on identifiers, replace `NEWID()` with `gen_random_uuid()`, switch to `@paramName` style.
+- [x] **1.6 (verify)** `dotnet build` succeeds; `docker compose up postgres` initializes a fresh DB and the container logs show `01-init.sql` executed without errors.
+
+## 2. SQL bootstrap — extension & schema
+
+- [x] **2.1** `CREATE EXTENSION IF NOT EXISTS pgcrypto` at the top of `DB_INIT_PG.sql`.
+
+## 3. SQL bootstrap — `users` table
+
+- [x] **3.1** Create `users` table with `id int GENERATED BY DEFAULT AS IDENTITY PK`, `guid uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE`, `external_id uuid NULL UNIQUE`, `username varchar(64) NOT NULL`, `email varchar(128) NULL`, `is_inactive boolean NOT NULL DEFAULT false`, `is_banned boolean NOT NULL DEFAULT false`, `ban_reason text NULL`, `banned_at timestamptz NULL`, `banned_by_user_id int NULL`, `created_at`, `updated_at`.
+- [x] **3.2** Self-referential FK `fk_users_banned_by` on `banned_by_user_id`.
+- [x] **3.3** Partial index `ix_users_external_id` on `external_id WHERE external_id IS NOT NULL` (powers JIT lookup).
+- [x] **3.4** Seed COMPUTER row: `id=1`, `guid='00000000-0000-0000-0000-000000000000'`, `external_id=NULL`, `username='COMPUTER'` using `OVERRIDING SYSTEM VALUE`.
+
+## 4. SQL bootstrap — `players` table
+
+- [x] **4.1** Create `players` table with `id int GENERATED BY DEFAULT AS IDENTITY PK`, `guid`, `user_id int NOT NULL UNIQUE`, `display_name varchar(64) NULL`, `is_inactive`, `is_suspended`, `suspended_until timestamptz NULL`, `suspension_reason text NULL`, `suspended_by_user_id int NULL`, audit columns.
+- [x] **4.2** FKs `fk_players_user` and `fk_players_suspended_by` (both → `users(id)`).
+- [x] **4.3** Seed COMPUTER row: `id=1`, `user_id=1`, `guid='00000000-0000-0000-0000-000000000001'`, `display_name='COMPUTER'`.
+
+## 5. SQL bootstrap — `player_stats` table
+
+- [x] **5.1** Create `player_stats` table with all columns per plan, `GENERATED ALWAYS AS IDENTITY` PK.
+- [x] **5.2** FK `fk_player_stats_player` → `players(id)`.
+- [x] **5.3** `UNIQUE (player_id, game_mode)` constraint.
+- [x] **5.4** Domain `CHECK` `game_mode IN (0, 1, 2)`.
+
+## 6. SQL bootstrap — `games` table
+
+- [x] **6.1** Create `games` table with: `total_rounds smallint NOT NULL DEFAULT 5`, `status smallint NOT NULL DEFAULT 1`, `is_draw`, `initiator_player_id int NULL`, `expected_players smallint NOT NULL DEFAULT 2`, `join_token uuid NULL UNIQUE`, `lobby_deadline timestamptz NULL`, `abort_reason smallint NULL`, `started_at timestamptz NULL`, `completed_at timestamptz NULL`, audit.
+- [x] **6.2** FK `fk_games_initiator` → `players(id)` (nullable for PVE — exempt from "no nullable FK" rule, documented).
+- [x] **6.3** `CHECK ck_games_expected_players (expected_players BETWEEN 2 AND 9)`.
+- [x] **6.4** Domain CHECKs: `status IN (1..4)`, `game_mode IN (0..2)`, `total_rounds > 0`, `(status = 4) ⇔ (abort_reason IS NOT NULL)`, `abort_reason IN (1..5) OR NULL`.
+- [x] **6.5** Index `ix_games_mode_completed (game_mode, completed_at DESC)`.
+- [x] **6.6** Index `ix_games_status (status)`.
+- [x] **6.7** Partial index `ix_games_lobby_deadline (lobby_deadline) WHERE status = 1` — drives the lobby-expiry sweeper ([BACKEND_PLAN §8](./BACKEND_PLAN.md)).
+
+## 7. SQL bootstrap — `game_participants` table
+
+- [x] **7.1** Create `game_participants` with `seat_number`, `total_score`, `rounds_won/lost/drawn`, `match_result`, `is_connected`, `disconnected_at`, `left_at`, `joined_at`, audit.
+- [x] **7.2** FKs: `fk_game_participants_game` (`ON DELETE CASCADE`), `fk_game_participants_player`.
+- [x] **7.3** `UNIQUE (game_id, player_id)` and `UNIQUE (game_id, seat_number)`.
+- [x] **7.4** Domain CHECKs: `match_result IN (0,1,2)`, `seat_number BETWEEN 1 AND 9`.
+- [x] **7.5** Index `ix_game_participants_player (player_id)`.
+- [x] **7.6** Active-game support index `ix_game_participants_player_active (player_id)` — supports active-game lookup; enforcement must include non-terminal game status and must not treat `left_at` as release.
+
+## 8. SQL bootstrap — `rounds` table
+
+- [x] **8.1** Create `rounds` with `state smallint NOT NULL DEFAULT 1`, `is_draw`, `started_at`, `deadline_at NOT NULL`, `resolved_at NULL`, `played_at` (back-compat).
+- [x] **8.2** FK `fk_rounds_game` (`ON DELETE CASCADE`); `UNIQUE (game_id, round_number)`.
+- [x] **8.3** Domain CHECKs: `state IN (1,2,3)`, `round_number > 0`.
+- [x] **8.4** Partial index `ix_rounds_active_deadline (deadline_at) WHERE state = 1` — drives the round-expiry sweeper.
+
+## 9. SQL bootstrap — `round_moves` table
+
+- [x] **9.1** Create `round_moves` with `move smallint NULL`, `points_earned smallint NOT NULL`, `round_result smallint NOT NULL`, `submitted_at timestamptz NULL`.
+- [x] **9.2** FKs: `fk_round_moves_round` (`ON DELETE CASCADE`), `fk_round_moves_player`; `UNIQUE (round_id, player_id)` (powers first-write-wins).
+- [x] **9.3** No-move invariant CHECK `move IS NOT NULL OR (points_earned = 0 AND round_result = 1)`.
+- [x] **9.4** Domain CHECKs: `move IS NULL OR move BETWEEN 1 AND 5`, `round_result IN (0,1,2)`, `points_earned BETWEEN 0 AND 2`.
+- [x] **9.5** Index `ix_round_moves_player (player_id)`.
+
+## 10. SQL bootstrap — `leaderboard` table
+
+- [x] **10.1** Create `leaderboard` with `total_wins/losses/draws`, `total_points`, `games_played`, `is_active boolean NOT NULL DEFAULT true`, audit.
+- [x] **10.2** FK `fk_leaderboard_player` → `players(id)`.
+- [x] **10.3** Domain CHECK `game_mode IN (0,1,2)`.
+- [x] **10.4** Partial unique `uq_leaderboard_active_player_mode (player_id, game_mode) WHERE is_active = true` — guarantees one live row per player/mode.
+- [x] **10.5** Partial index `ix_leaderboard_mode_points (game_mode, total_points DESC) WHERE is_active = true` — drives the top-N read.
+
+## 11. SQL bootstrap — `leaderboard_resets` table
+
+- [x] **11.1** Create `leaderboard_resets` with `game_mode`, `reset_by_user_id int NOT NULL` (admin identity), `reason text NULL`, `reset_at timestamptz NOT NULL DEFAULT now()`.
+- [x] **11.2** FK `fk_leaderboard_resets_user` → `users(id)`.
+- [x] **11.3** Domain CHECK `game_mode IN (0,1,2)`.
+- [x] **11.4** Index `ix_leaderboard_resets_mode_at (game_mode, reset_at DESC)`.
+
+## 12. SQL bootstrap — `vw_leaderboard` view
+
+- [x] **12.1** Create `vw_leaderboard` joining `leaderboard → players → users`.
+- [x] **12.2** Three exclusion tiers in `WHERE`: `l.is_active = true`, `p.is_inactive = false`, `u.is_inactive = false`, `u.is_banned = false`. **Do not** filter on `players.is_suspended`.
+- [x] **12.3** Project `leaderboard_guid`, `player_guid`, `username`, `display_name`, `game_mode`, `total_wins/losses/draws`, `total_points`, `games_played`.
+- [x] **12.4** `ORDER BY game_mode, total_points DESC, total_wins DESC` (callers should still apply their own `ORDER BY`).
+
+## 13. C# enums (`RPSSL.Core/Enums/GameEnums.cs`)
+
+- [x] **13.1** `GameMode { Pve=0, Pvp=1, PvpMultiplayer=2 }`.
+- [x] **13.2** `Move { Forfeit=-1, None=0, Rock=1, Paper=2, Scissors=3, Lizard=4, Spock=5 }`; DB stores only `Rock`..`Spock` as `1..5` and stores `NULL` for no-move rows.
+- [x] **13.3** `RoundResults { Win=0, Loss=1, Draw=2 }`.
+- [x] **13.4** `MatchResults { Win=0, Loss=1, Draw=2 }`.
+- [x] **13.5** `GameStatus { Pending=1, Active=2, Completed=3, Aborted=4 }`.
+- [x] **13.6** `RoundState { WaitingForMoves=1, Resolving=2, Resolved=3 }`.
+- [x] **13.7** `AbortReason { LobbyTimeout=1, HostLeft=2, MassDisconnect=3, Admin=4, PlayerAbandoned=5 }`.
+
+## 14. C# entities (`RPSSL.Core/Entities/`)
+
+- [x] **14.1** `Common/BaseAuditableEntity.cs` exposes `Id (int)`, `Guid (Guid)`, `CreatedAt`, `UpdatedAt`, `Inactive (bool, default false)`.
+- [x] **14.2** `Users/UserEntity.cs` — auth identity + ban fields + `Inactive` (mapped to `is_inactive`).
+- [x] **14.3** `Players/PlayerEntity.cs` — game profile, suspension fields, `Inactive`.
+- [x] **14.4** `Players/PlayerStatsEntity.cs` — per-mode lifetime totals.
+- [x] **14.5** `Games/GameEntity.cs` — includes `InitiatorPlayerId?`, `ExpectedPlayers`, `JoinToken? (Guid?)`, `LobbyDeadline?`, `AbortReason? (short?)`, nullable `StartedAt`; **no `IsActive` field** (folded into `Status`).
+- [x] **14.6** `Games/GameParticipantEntity.cs` — includes `IsConnected`, `DisconnectedAt?`, `LeftAt?`, `JoinedAt`.
+- [x] **14.7** `Games/RoundEntity.cs` — includes `State (short)`, `StartedAt`, `DeadlineAt`, `ResolvedAt?`, plus `PlayedAt` for back-compat.
+- [x] **14.8** `Games/RoundMoveEntity.cs` — `Move` is `short?` (nullable), plus `SubmittedAt?`.
+- [x] **14.9** `Leaderboard/LeaderboardEntity.cs` — includes its own `IsActive bool` (domain field, distinct from inherited `Inactive`).
+- [x] **14.10** `Leaderboard/LeaderboardResetEntity.cs` — admin audit row.
+- [x] **14.11** `Leaderboard/LeaderboardEntryDto.cs` — read-only projection of `vw_leaderboard` (`LeaderboardGuid`, `PlayerGuid`, `Username`, `DisplayName?`, `GameMode`, `TotalWins/Losses/Draws`, `TotalPoints`, `GamesPlayed`). DTO, not entity — does not derive from `BaseAuditableEntity`.
+- [x] **14.12 (verify)** `dotnet build` of the solution succeeds; no errors in `RPSSL.Core`.
+
+## 15. Verification (mirror of plan §Verification)
+
+Each step requires a fresh DB (drop + `docker compose up postgres` re-applies `DB_INIT_PG.sql`). Run via `psql` or a one-off integration test.
+
+- [ ] **15.1** Apply `DB_INIT_PG.sql`; inspect: all tables present, partial unique on `leaderboard` exists, `vw_leaderboard` exists, both COMPUTER seeds present (`users.id=1`, `players.id=1`), and the `users` / `players` identity sequences have advanced so the next generated ID is `2`.
+- [ ] **15.2** Insert a synthetic completed PVE game (1 game, 5 rounds, `round_moves` per player) and run the upsert path → exactly one active `leaderboard` row + one `player_stats` row for the human (totals = `2*wins + 1*draws`); **no** rows for COMPUTER in either table.
+- [ ] **15.3** Complete a second game same player/mode → same `leaderboard` row updates (no duplicate active row); `player_stats` increments; `games_played` correct in both.
+- [ ] **15.4** Run reset for `game_mode=Pve` → all `leaderboard` rows for that mode flip `is_active=false`; `vw_leaderboard` returns 0 rows for the mode; `leaderboard_resets` has a new row with `reset_by_user_id`. `player_stats` is unchanged.
+- [ ] **15.5** Complete another game post-reset → brand-new active `leaderboard` row inserted; old inactive row preserved; `player_stats` continues accumulating.
+- [ ] **15.6** Repeat 15.2–15.5 with `game_mode=Pvp` (two human players, no COMPUTER row) to confirm the persistence flow is mode-agnostic.
+- [ ] **15.7** Set `users.is_banned=true` for a player → row disappears from `vw_leaderboard`.
+- [ ] **15.8** Set `users.is_inactive=true` for a player → row disappears from `vw_leaderboard`.
+- [ ] **15.9** Set `players.is_inactive=true` for a player → disappears from `vw_leaderboard`; reactivating restores appearance.
+- [ ] **15.10** Create a `Pending` PVP game, do not join, advance time past `lobby_deadline`, run the abort path with reason `LobbyTimeout` → initiator gains exactly **one** `losses++` on **both** `player_stats` AND `leaderboard` (and `games_played++`); `total_points` unchanged; `wins` / `draws` unchanged.
+- [ ] **15.11** Repeat 15.10 with reason `HostLeft` → **no** writes to `player_stats` or `leaderboard` (host-left aborts are stat-neutral).
+- [ ] **15.12** Race-safety smoke: run two concurrent `start`/`join` transactions for the same player wrapped in `pg_advisory_xact_lock(player_id)` → exactly one succeeds, the other observes the conflict and aborts cleanly (no duplicate active participation).
+
+## 16. Documentation upkeep
+
+- [ ] **16.1** When all 1.x–15.x tasks are `[x]`, post the completion summary in chat (see Instructions item 6).
+- [ ] **16.2** If any deviation from the plan was required, edit `DB_SCHEMA_PLAN.md` to match reality **in the same PR** as the deviation.
