@@ -31,6 +31,8 @@ The canonical lifecycle behavior lives in [docs/GAMEPLAY_PLAN.md](docs/GAMEPLAY_
 - .NET 10 SDK
 - Node.js 18+
 
+Development was done primarily on macOS. The same Docker Compose and local development commands work on Linux-based systems with the prerequisites above installed.
+
 ### Local setup and configuration instructions are in the [Developer Guide](docs/DEVELOPER_GUIDE.md), but the absolute minimum to get both API and UI running locally is:
 - Docker Compose for PostgreSQL and Keycloak
 - `dotnet run` for the API
@@ -68,6 +70,53 @@ npm run dev
 ```
 
 The UI runs at `http://localhost:5173`.
+
+### Default demo accounts and login flow
+
+Keycloak imports the local realm, roles, clients, and demo users from [Docker/keycloak/realms/rpsls-realm.json](Docker/keycloak/realms/rpsls-realm.json).
+
+| Account type | Username | Password | Roles |
+|--------------|----------|----------|-------|
+| Standard user | `player` | `player` | `rpsls-user` |
+| Admin user | `admin` | `admin` | `rpsls-user`, `rpsls-admin` |
+
+To sign in, open the running web app and start the login flow from the UI. Use `http://localhost:3000` when running the full Docker Compose stack, or `http://localhost:5173` when running the UI locally with Vite. The app redirects to Keycloak at `http://localhost:8080/realms/rpsls`; enter one of the demo account credentials above, then Keycloak redirects back to the web app.
+
+Change demo usernames, passwords, emails, and realm roles in [Docker/keycloak/realms/rpsls-realm.json](Docker/keycloak/realms/rpsls-realm.json) before the first Keycloak startup. Keycloak imports the realm on startup when its local data store is empty, so changes made after startup require resetting the Keycloak data volume or replacing the realm in Keycloak manually.
+
+### Windows PowerShell equivalent
+
+On Windows, use Docker Desktop with the WSL 2 backend, .NET 10 SDK, and Node.js 18+. The same URLs apply: Docker Compose serves the UI at `http://localhost:3000`, and local Vite development serves it at `http://localhost:5173`.
+
+To run the complete Docker Compose stack from the repository root:
+
+```powershell
+docker compose up -d
+```
+
+To run infrastructure in Docker and the API/UI locally, use separate PowerShell terminals.
+
+Terminal 1:
+
+```powershell
+docker compose up keycloak postgres -d
+```
+
+Terminal 2:
+
+```powershell
+Set-Location rpssl-api/RPSSL
+dotnet run --project src/RPSSL.Api/RPSSL.Api.csproj
+```
+
+Terminal 3:
+
+```powershell
+Set-Location rpssl-ui
+Copy-Item .env.local.example .env.local -Force
+npm install
+npm run dev
+```
 
 For complete setup, token, Keycloak, build, test, and troubleshooting instructions, use the [Developer Guide](docs/DEVELOPER_GUIDE.md).
 
